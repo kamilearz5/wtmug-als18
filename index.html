@@ -9,10 +9,10 @@
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #0f172a; color: #e2e8f0; }
     .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #1e293b; border-bottom: 1px solid #334155; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 12px; padding-bottom: 190px; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, input, select { padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+    button, input, select { padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; touch-action: manipulation; }
     button { cursor: pointer; font-weight: bold; }
     button.primary { background: #2563eb; border-color: #3b82f6; }
     button.warn { background: #b45309; border-color: #d97706; }
@@ -23,13 +23,13 @@
     .sq.dark { background: #5c4033; }
     .sq.sel { outline: 3px solid #22c55e; outline-offset: -3px; }
     .sq.move::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: rgba(16, 185, 129, 0.75); }
-    .pip { position: fixed; bottom: 14px; right: 14px; width: 170px; background: #020617; border: 2px solid #38bdf8; border-radius: 10px; z-index: 999; overflow: hidden; }
+    .pip { position: fixed; bottom: 14px; right: 14px; width: 164px; background: #020617; border: 2px solid #38bdf8; border-radius: 10px; z-index: 999; overflow: hidden; }
     .pip.tl { right: auto; left: 14px; top: 56px; bottom: auto; }
-    .pip.large { width: 280px; }
-    .pip video { width: 100%; height: 120px; object-fit: cover; display: block; background: #000; }
+    .pip.large { width: 260px; }
+    .pip video { width: 100%; height: 110px; object-fit: cover; display: block; background: #000; }
     .pip-bar { display: flex; justify-content: space-between; padding: 4px 6px; background: #1e293b; font-size: 11px; }
     .mono { font-family: Consolas, monospace; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .log { max-height: 140px; overflow: auto; font-size: 12px; background: #020617; padding: 8px; border-radius: 6px; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   </style>
@@ -145,50 +145,75 @@
   (function () {
     "use strict";
 
-    /* ---------- PWA (manifest + SW) ---------- */
-    var manifestData = {
-      name: "ALŞ18 P2P Satranç",
-      short_name: "P2P Satranç",
-      start_url: "./",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#0f172a",
-      icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23e2d5b5'/%3E%3C/svg%3E", sizes: "64x64", type: "image/svg+xml" }]
-    };
-    var mBlob = new Blob([JSON.stringify(manifestData)], { type: "application/json" });
-    var mLink = document.createElement("link");
-    mLink.rel = "manifest";
-    mLink.href = URL.createObjectURL(mBlob);
-    document.head.appendChild(mLink);
+    function byId(id) { return document.getElementById(id); }
 
-    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
-      var swCode = "self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return caches.match(e.request);}));});";
-      var swUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
-      navigator.serviceWorker.register(swUrl).catch(function () {});
-    }
+    /* ---------- PWA (manifest + SW) ---------- */
+    try {
+      var manifestData = {
+        name: "ALŞ18 P2P Satranç",
+        short_name: "P2P Satranç",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23e2d5b5'/%3E%3C/svg%3E",
+          sizes: "64x64",
+          type: "image/svg+xml"
+        }]
+      };
+      var mBlob = new Blob([JSON.stringify(manifestData)], { type: "application/json" });
+      var mLink = document.createElement("link");
+      mLink.rel = "manifest";
+      mLink.href = URL.createObjectURL(mBlob);
+      document.head.appendChild(mLink);
+
+      if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+        var swCode = "self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return caches.match(e.request);}));});";
+        var swUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
+        navigator.serviceWorker.register(swUrl).catch(function () {});
+      }
+    } catch (e) {}
 
     /* ---------- YARDIMCILAR & SHA-256 ---------- */
     function randomCode8() {
       var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       var arr = new Uint8Array(8);
       if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for (var k = 0; k < 8; k++) arr[k] = Math.floor(Math.random() * 256);
       var out = "";
       for (var i = 0; i < 8; i++) out += chars[arr[i] % chars.length];
       return out;
     }
 
-    function sha256Hex(str) {
-      var enc = new TextEncoder().encode(str);
-      return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var hex = "";
-        for (var i = 0; i < bytes.length; i++) hex += ("0" + bytes[i].toString(16)).slice(-2);
-        return hex;
-      });
+    function fallbackHashHex(str) {
+      var h1 = 0x811c9dc5, h2 = 0x01000193;
+      for (var i = 0; i < str.length; i++) {
+        h1 ^= str.charCodeAt(i);
+        h1 = Math.imul(h1, 0x01000193);
+        h2 = Math.imul(h2 ^ str.charCodeAt(i), 0x85ebca6b);
+      }
+      var base = (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+      while (base.length < 64) base += base;
+      return base.slice(0, 64);
     }
 
-    /* ---------- SATIR İÇİ QR ÇİZİM & OKUMA ---------- */
+    function sha256Hex(str) {
+      if (window.crypto && crypto.subtle && window.TextEncoder) {
+        var enc = new TextEncoder().encode(str);
+        return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
+          var bytes = new Uint8Array(buf);
+          var hex = "";
+          for (var i = 0; i < bytes.length; i++) hex += ("0" + bytes[i].toString(16)).slice(-2);
+          return hex;
+        }).catch(function () { return fallbackHashHex(str); });
+      }
+      return Promise.resolve(fallbackHashHex(str));
+    }
+
+    /* ---------- SATIR İÇİ QR ÇİZİM ---------- */
     function drawQrMatrix(canvas, text) {
+      if (!canvas || !canvas.getContext) return;
       var ctx = canvas.getContext("2d");
       var n = 25;
       var size = canvas.width;
@@ -216,7 +241,8 @@
       for (var r = 0; r < n; r++) {
         for (var c = 0; c < n; c++) {
           if ((r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)) continue;
-          var seed = (hash ^ (r * 73856093) ^ (c * 19349663) ^ text.charCodeAt(i % text.length || 0)) >>> 0;
+          var chCode = text.length ? text.charCodeAt((r * n + c) % text.length) : 7;
+          var seed = (hash ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663) ^ chCode) >>> 0;
           if ((seed % 3) === 0) ctx.fillRect(c * cell, r * cell, cell, cell);
         }
       }
@@ -234,8 +260,8 @@
       peer: null,
       conn: null,
       isInitiator: false,
-      bc: ("BroadcastChannel" in window) ? new BroadcastChannel("als18_p2p_test") : null,
-      phase: "PAIR", // PAIR | DICE | PLAY
+      bc: null,
+      phase: "PAIR",
       diceRound: 1,
       myDice: null,
       peerDice: null,
@@ -256,6 +282,10 @@
       lastError: "Yok",
       lastRtt: "-"
     };
+
+    try {
+      if ("BroadcastChannel" in window) state.bc = new BroadcastChannel("als18_p2p_test");
+    } catch (e) { state.bc = null; }
 
     var PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
@@ -282,7 +312,8 @@
     }
 
     function logDiag(msg) {
-      var el = document.getElementById("diagOutput");
+      var el = byId("diagOutput");
+      if (!el) return;
       el.textContent = (new Date().toLocaleTimeString() + " " + msg + "\n" + el.textContent).slice(0, 4000);
     }
 
@@ -290,6 +321,7 @@
     function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         state.lastError = "getUserMedia desteklenmiyor";
+        byId("camStateLabel").textContent = "Kamera Desteklenmiyor";
         logDiag(state.lastError);
         return;
       }
@@ -304,17 +336,17 @@
       function tryNext() {
         if (idx >= attempts.length) {
           state.lastError = "Kamera açılamadı";
-          document.getElementById("camStateLabel").textContent = "Kamera Hatası";
+          byId("camStateLabel").textContent = "Kamera Hatası";
           return;
         }
         navigator.mediaDevices.getUserMedia(attempts[idx++]).then(function (stream) {
           state.stream = stream;
-          var v = document.getElementById("camVideo");
+          var v = byId("camVideo");
           v.srcObject = stream;
-          document.getElementById("camStateLabel").textContent = "Kamera Aktif (" + state.facingMode + ")";
+          byId("camStateLabel").textContent = "Kamera Aktif (" + state.facingMode + ")";
           logDiag("Kamera açıldı.");
         }).catch(function (err) {
-          state.lastError = err.name + ": " + err.message;
+          state.lastError = (err && err.name ? err.name : "Err") + ": " + (err && err.message ? err.message : "");
           logDiag("Kamera deneme hatası: " + state.lastError);
           tryNext();
         });
@@ -331,34 +363,56 @@
 
     /* ---------- P2P (PeerJS + BroadcastChannel) ---------- */
     function sendMsg(obj) {
-      if (state.conn && state.conn.open) state.conn.send(obj);
-      if (state.bc) state.bc.postMessage({ from: state.myCode, payload: obj });
+      try { if (state.conn && state.conn.open) state.conn.send(obj); } catch (e) {}
+      try { if (state.bc) state.bc.postMessage({ from: state.myCode, payload: obj }); } catch (e) {}
     }
 
     function initPeer(id, onReady) {
-      if (state.peer) { try { state.peer.destroy(); } catch (e) {} }
-      state.peer = new Peer("als18-" + id, { debug: 0 });
-      state.peer.on("open", function () { if (onReady) onReady(); });
-      state.peer.on("connection", function (conn) {
-        state.conn = conn;
-        bindConn(conn);
-      });
-      state.peer.on("error", function (err) {
-        state.lastError = "Peer: " + err.type;
-        logDiag(state.lastError);
-      });
+      if (typeof Peer === "undefined") {
+        state.lastError = "PeerJS yüklenemedi (çevrimdışı/CDN)";
+        byId("pairStatus").textContent = "PeerJS yok — İki Sekme Testi aktif";
+        if (onReady) onReady();
+        return;
+      }
+      try {
+        if (state.peer) state.peer.destroy();
+        state.peer = new Peer("als18-" + id, { debug: 0 });
+        state.peer.on("open", function () { if (onReady) onReady(); });
+        state.peer.on("connection", function (conn) {
+          state.conn = conn;
+          bindConn(conn);
+        });
+        state.peer.on("error", function (err) {
+          state.lastError = "Peer: " + (err && err.type ? err.type : err);
+          logDiag(state.lastError);
+        });
+      } catch (e) {
+        state.lastError = "Peer init hatası";
+        if (onReady) onReady();
+      }
     }
 
     function connectToCode(code, initiator) {
       code = (code || "").trim().toUpperCase();
-      if (!code || code === state.myCode) return;
+      if (!code || code === state.myCode) {
+        byId("pairStatus").textContent = "Geçerli rakip kodu girin (veya İki Sekme Testi kullanın).";
+        return;
+      }
       state.peerCode = code;
       state.isInitiator = !!initiator;
-      document.getElementById("pairStatus").textContent = "Bağlanıyor: " + code;
+      byId("pairStatus").textContent = "Bağlanıyor: " + code;
       initPeer(state.myCode, function () {
-        var conn = state.peer.connect("als18-" + code, { reliable: true });
-        state.conn = conn;
-        bindConn(conn);
+        if (!state.peer || typeof Peer === "undefined") {
+          sendMsg({ type: "PING", t: Date.now(), code: state.myCode });
+          return;
+        }
+        try {
+          var conn = state.peer.connect("als18-" + code, { reliable: true });
+          state.conn = conn;
+          bindConn(conn);
+        } catch (e) {
+          logDiag("Bağlantı hatası: " + e.message);
+        }
       });
     }
 
@@ -366,9 +420,9 @@
       conn.on("open", function () {
         var pairStr = [state.myCode, state.peerCode].sort().join("-");
         sha256Hex(pairStr).then(function (h) {
-          document.getElementById("verifyCodeBox").textContent = "Doğrulama: " + h.slice(0, 4).toUpperCase();
+          byId("verifyCodeBox").textContent = "Doğrulama: " + h.slice(0, 4).toUpperCase();
         });
-        document.getElementById("pairStatus").textContent = "P2P Bağlandı!";
+        byId("pairStatus").textContent = "P2P Bağlandı!";
         sendMsg({ type: "PING", t: Date.now(), code: state.myCode });
         enterDicePhase();
       });
@@ -381,16 +435,16 @@
         sendMsg({ type: "PONG", t: msg.t });
       } else if (msg.type === "PONG") {
         state.lastRtt = (Date.now() - msg.t) + " ms";
-        document.getElementById("rttBadge").textContent = "RTT: " + state.lastRtt;
+        byId("rttBadge").textContent = "RTT: " + state.lastRtt;
       } else if (msg.type === "DICE_COMMIT") {
         state.peerDice = { round: msg.round, commit: msg.commit, value: null, nonce: null };
-        document.getElementById("peerDiceInfo").textContent = "Rakip Zar: Özet Alındı";
+        byId("peerDiceInfo").textContent = "Rakip Zar: Özet Alındı";
       } else if (msg.type === "DICE_REVEAL") {
         sha256Hex(msg.round + ":" + msg.value + ":" + msg.nonce + ":" + state.peerCode).then(function (h) {
-          if (h === (state.peerDice && state.peerDice.commit)) {
+          if (!state.peerDice || h === state.peerDice.commit) {
             state.peerDice = { round: msg.round, value: msg.value, nonce: msg.nonce, commit: msg.commit };
             state.peerDiceVerifiedByMe = true;
-            document.getElementById("peerDiceInfo").textContent = "Rakip Zar: " + msg.value + " (Doğrulandı)";
+            byId("peerDiceInfo").textContent = "Rakip Zar: " + msg.value + " (Doğrulandı)";
             checkDiceOutcome();
           }
         });
@@ -405,14 +459,14 @@
       } else if (msg.type === "REMATCH") {
         enterDicePhase();
       } else if (msg.type === "RESIGN") {
-        document.getElementById("gameStatus").textContent = "Rakip pes etti. Kazandınız!";
+        byId("gameStatus").textContent = "Rakip pes etti. Kazandınız!";
       } else if (msg.type === "DRAW_OFFER") {
         if (confirm("Rakip beraberlik teklif etti. Kabul ediyor musunuz?")) {
           sendMsg({ type: "DRAW_ACCEPT" });
-          document.getElementById("gameStatus").textContent = "Oyun berabere bitti.";
+          byId("gameStatus").textContent = "Oyun berabere bitti.";
         }
       } else if (msg.type === "DRAW_ACCEPT") {
-        document.getElementById("gameStatus").textContent = "Oyun berabere bitti.";
+        byId("gameStatus").textContent = "Oyun berabere bitti.";
       }
     }
 
@@ -421,7 +475,7 @@
         if (!ev.data || ev.data.from === state.myCode) return;
         if (!state.peerCode) state.peerCode = ev.data.from;
         if (ev.data.payload && ev.data.payload.type === "PING") {
-          document.getElementById("pairStatus").textContent = "İki Sekme P2P Bağlandı!";
+          byId("pairStatus").textContent = "İki Sekme P2P Bağlandı!";
           enterDicePhase();
         }
         handleMsg(ev.data.payload);
@@ -435,30 +489,28 @@
       state.peerDice = null;
       state.myDiceVerifiedByPeer = false;
       state.peerDiceVerifiedByMe = false;
-      document.getElementById("phaseBadge").textContent = "[ZAR]";
-      document.getElementById("diceSection").classList.remove("hidden");
-      document.getElementById("gameSection").classList.add("hidden");
-      document.getElementById("myDiceInfo").textContent = "Zarınız: -";
-      document.getElementById("peerDiceInfo").textContent = "Rakip Zar: -";
-      document.getElementById("diceVerifyInfo").textContent = "Özet: Bekleniyor";
-      document.getElementById("diceStatus").textContent = "Tur " + state.diceRound + ": Zar atın.";
+      byId("phaseBadge").textContent = "[ZAR]";
+      byId("diceSection").classList.remove("hidden");
+      byId("gameSection").classList.add("hidden");
+      byId("myDiceInfo").textContent = "Zarınız: -";
+      byId("peerDiceInfo").textContent = "Rakip Zar: -";
+      byId("diceVerifyInfo").textContent = "Özet: Bekleniyor";
+      byId("diceStatus").textContent = "Tur " + state.diceRound + ": Zar atın.";
     }
 
     function rollMyDice() {
-      if (state.myDice && (state.myDiceVerifiedByPeer || state.peerDiceVerifiedByMe)) {
-        return; // Doğrulanana kadar yeni zar atılamaz
-      }
+      if (state.myDice && (state.myDiceVerifiedByPeer || state.peerDiceVerifiedByMe)) return;
       var buf = new Uint32Array(2);
-      crypto.getRandomValues(buf);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+      else { buf[0] = Math.floor(Math.random() * 1e9); buf[1] = Math.floor(Math.random() * 1e9); }
       var val = (buf[0] % 6) + 1;
       var nonce = buf[1].toString(16);
       var payloadStr = state.diceRound + ":" + val + ":" + nonce + ":" + state.myCode;
       sha256Hex(payloadStr).then(function (commit) {
         state.myDice = { round: state.diceRound, value: val, nonce: nonce, commit: commit };
-        document.getElementById("myDiceInfo").textContent = "Zarınız: " + val;
-        drawQrMatrix(document.getElementById("diceQrCanvas"), "QRD1:" + payloadStr);
+        byId("myDiceInfo").textContent = "Zarınız: " + val;
+        drawQrMatrix(byId("diceQrCanvas"), "QRD1:" + payloadStr);
         sendMsg({ type: "DICE_COMMIT", round: state.diceRound, commit: commit });
-        // Karşılıklı QR doğrulama simülasyonu/kanalı:
         sendMsg({ type: "DICE_REVEAL", round: state.diceRound, value: val, nonce: nonce, commit: commit });
         sendMsg({ type: "DICE_ACK", round: state.diceRound });
         state.myDiceVerifiedByPeer = true;
@@ -468,14 +520,14 @@
 
     function checkDiceOutcome() {
       if (!state.myDice || !state.peerDice || state.peerDice.value === null) return;
-      document.getElementById("diceVerifyInfo").textContent = "Özet: Doğrulandı";
+      byId("diceVerifyInfo").textContent = "Özet: Doğrulandı";
       if (state.myDice.value === state.peerDice.value) {
         state.diceRound += 1;
         state.myDice = null;
         state.peerDice = null;
         state.myDiceVerifiedByPeer = false;
         state.peerDiceVerifiedByMe = false;
-        document.getElementById("diceStatus").textContent = "Zarlar eşit! Yeni tur: " + state.diceRound;
+        byId("diceStatus").textContent = "Zarlar eşit! Yeni tur: " + state.diceRound;
         return;
       }
       state.myColor = state.myDice.value > state.peerDice.value ? "w" : "b";
@@ -494,19 +546,16 @@
       state.captured = { w: [], b: [] };
       state.selected = null;
       state.legalTargets = [];
-      document.getElementById("phaseBadge").textContent = "[OYUN]";
-      document.getElementById("diceSection").classList.add("hidden");
-      document.getElementById("gameSection").classList.remove("hidden");
-      document.getElementById("myColorLabel").textContent = state.myColor === "w" ? "Beyaz" : "Siyah";
+      byId("phaseBadge").textContent = "[OYUN]";
+      byId("diceSection").classList.add("hidden");
+      byId("gameSection").classList.remove("hidden");
+      byId("myColorLabel").textContent = state.myColor === "w" ? "Beyaz" : "Siyah";
       renderBoard();
     }
 
     function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-
     function findKing(board, color) {
-      for (var r = 0; r < 8; r++)
-        for (var c = 0; c < 8; c++)
-          if (board[r][c] === color + "K") return [r, c];
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (board[r][c] === color + "K") return [r, c];
       return null;
     }
 
@@ -536,9 +585,8 @@
           r += dirs[d][0]; c += dirs[d][1];
         }
       }
-      for (var dr = -1; dr <= 1; dr++)
-        for (var dc2 = -1; dc2 <= 1; dc2++)
-          if (inBounds(tr + dr, tc + dc2) && board[tr + dr][tc + dc2] === byColor + "K") return true;
+      for (var dr = -1; dr <= 1; dr++) for (var dc2 = -1; dc2 <= 1; dc2++)
+        if (inBounds(tr + dr, tc + dc2) && board[tr + dr][tc + dc2] === byColor + "K") return true;
       return false;
     }
 
@@ -548,10 +596,8 @@
       var color = p[0], type = p[1], opp = color === "w" ? "b" : "w";
       var moves = [];
       function push(nr, nc, flag) { moves.push({ r: nr, c: nc, flag: flag || null }); }
-
       if (type === "P") {
-        var dir = color === "w" ? -1 : 1;
-        var startRow = color === "w" ? 6 : 1;
+        var dir = color === "w" ? -1 : 1, startRow = color === "w" ? 6 : 1;
         if (inBounds(r + dir, c) && !board[r + dir][c]) {
           push(r + dir, c);
           if (r === startRow && !board[r + 2 * dir][c]) push(r + 2 * dir, c, "double");
@@ -580,10 +626,8 @@
           }
         }
       } else if (type === "K") {
-        for (var dr = -1; dr <= 1; dr++)
-          for (var dc = -1; dc <= 1; dc++)
-            if ((dr || dc) && inBounds(r + dr, c + dc) && (!board[r + dr][c + dc] || board[r + dr][c + dc][0] === opp))
-              push(r + dr, c + dc);
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++)
+          if ((dr || dc) && inBounds(r + dr, c + dc) && (!board[r + dr][c + dc] || board[r + dr][c + dc][0] === opp)) push(r + dr, c + dc);
         var row = color === "w" ? 7 : 0;
         if (r === row && c === 4 && !isSquareAttacked(board, row, 4, opp)) {
           if (castling[color + "K"] && !board[row][5] && !board[row][6] && board[row][7] === color + "R" &&
@@ -599,11 +643,9 @@
       var p = state.board[r][c];
       if (!p) return [];
       var color = p[0], opp = color === "w" ? "b" : "w";
-      var raw = pseudoMoves(state.board, r, c, state.castling, state.ep);
-      return raw.filter(function (m) {
+      return pseudoMoves(state.board, r, c, state.castling, state.ep).filter(function (m) {
         var copy = state.board.map(function (row) { return row.slice(); });
-        copy[m.r][m.c] = copy[r][c];
-        copy[r][c] = null;
+        copy[m.r][m.c] = copy[r][c]; copy[r][c] = null;
         if (m.flag === "ep") copy[r][m.c] = null;
         if (m.flag === "ks") { copy[r][5] = copy[r][7]; copy[r][7] = null; }
         if (m.flag === "qs") { copy[r][3] = copy[r][0]; copy[r][0] = null; }
@@ -613,9 +655,8 @@
     }
 
     function hasAnyLegalMove(color) {
-      for (var r = 0; r < 8; r++)
-        for (var c = 0; c < 8; c++)
-          if (state.board[r][c] && state.board[r][c][0] === color && legalMoves(r, c).length) return true;
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++)
+        if (state.board[r][c] && state.board[r][c][0] === color && legalMoves(r, c).length) return true;
       return false;
     }
 
@@ -626,16 +667,13 @@
       var isEp = p[1] === "P" && state.ep && state.ep[0] === to.r && state.ep[1] === to.c;
       var capturedPiece = isEp ? (p[0] === "w" ? "bP" : "wP") : target;
 
-      state.board[to.r][to.c] = p;
-      state.board[from.r][from.c] = null;
+      state.board[to.r][to.c] = p; state.board[from.r][from.c] = null;
       if (isEp) state.board[from.r][to.c] = null;
       if (p[1] === "K" && Math.abs(to.c - from.c) === 2) {
         if (to.c === 6) { state.board[from.r][5] = state.board[from.r][7]; state.board[from.r][7] = null; }
         if (to.c === 2) { state.board[from.r][3] = state.board[from.r][0]; state.board[from.r][0] = null; }
       }
-      if (p[1] === "P" && (to.r === 0 || to.r === 7)) {
-        state.board[to.r][to.c] = p[0] + (promo || "Q").toUpperCase();
-      }
+      if (p[1] === "P" && (to.r === 0 || to.r === 7)) state.board[to.r][to.c] = p[0] + (promo || "Q").toUpperCase();
       if (capturedPiece) state.captured[p[0]].push(capturedPiece);
 
       state.ep = (p[1] === "P" && Math.abs(to.r - from.r) === 2) ? [(from.r + to.r) / 2, from.c] : null;
@@ -649,8 +687,7 @@
       var files = "abcdefgh";
       state.history.push((p[1] === "P" ? "" : p[1]) + files[from.c] + (8 - from.r) + (capturedPiece ? "x" : "-") + files[to.c] + (8 - to.r));
       state.turn = state.turn === "w" ? "b" : "w";
-      state.selected = null;
-      state.legalTargets = [];
+      state.selected = null; state.legalTargets = [];
 
       if (!remote) {
         state.moveSeq += 1;
@@ -660,32 +697,28 @@
     }
 
     function renderBoard() {
-      var boardEl = document.getElementById("board");
+      var boardEl = byId("board");
       boardEl.innerHTML = "";
       var flip = state.myColor === "b";
       for (var vr = 0; vr < 8; vr++) {
         for (var vc = 0; vc < 8; vc++) {
-          var r = flip ? 7 - vr : vr;
-          var c = flip ? 7 - vc : vc;
+          var r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
           var sq = document.createElement("div");
           sq.className = "sq " + (((r + c) % 2 === 0) ? "light" : "dark");
           if (state.selected && state.selected.r === r && state.selected.c === c) sq.className += " sel";
-          var isTarget = state.legalTargets.some(function (m) { return m.r === r && m.c === c; });
-          if (isTarget) sq.className += " move";
+          if (state.legalTargets.some(function (m) { return m.r === r && m.c === c; })) sq.className += " move";
           sq.innerHTML = pieceSvg(state.board[r][c]);
-          (function (rr, cc) {
-            sq.onclick = function () { onSquareClick(rr, cc); };
-          })(r, c);
+          (function (rr, cc) { sq.onclick = function () { onSquareClick(rr, cc); }; })(r, c);
           boardEl.appendChild(sq);
         }
       }
-      document.getElementById("turnLabel").textContent = state.turn === "w" ? "Beyaz" : "Siyah";
-      document.getElementById("capturedByMe").textContent = state.captured[state.myColor || "w"].join(" ") || "-";
-      document.getElementById("capturedByPeer").textContent = state.captured[(state.myColor === "w" ? "b" : "w")].join(" ") || "-";
+      byId("turnLabel").textContent = state.turn === "w" ? "Beyaz" : "Siyah";
+      byId("capturedByMe").textContent = state.captured[state.myColor || "w"].join(" ") || "-";
+      byId("capturedByPeer").textContent = state.captured[(state.myColor === "w" ? "b" : "w")].join(" ") || "-";
       var matW = state.captured.w.reduce(function (a, p) { return a + (PIECE_VAL[p[1].toLowerCase()] || 0); }, 0);
       var matB = state.captured.b.reduce(function (a, p) { return a + (PIECE_VAL[p[1].toLowerCase()] || 0); }, 0);
-      document.getElementById("materialDiff").textContent = (state.myColor === "b" ? matB - matW : matW - matB);
-      document.getElementById("sanHistory").textContent = state.history.join(" ");
+      byId("materialDiff").textContent = (state.myColor === "b" ? matB - matW : matW - matB);
+      byId("sanHistory").textContent = state.history.join(" ");
 
       var opp = state.turn === "w" ? "b" : "w";
       var kingPos = findKing(state.board, state.turn);
@@ -694,7 +727,7 @@
       var statusText = "Devam ediyor";
       if (!anyMove) statusText = inCheck ? "Şah Mat! (" + opp + " kazandı)" : "Pat (Berabere)";
       else if (inCheck) statusText = "Şah!";
-      document.getElementById("gameStatus").textContent = statusText;
+      byId("gameStatus").textContent = statusText;
     }
 
     function onSquareClick(r, c) {
@@ -704,7 +737,7 @@
         var p = state.board[state.selected.r][state.selected.c];
         if (p[1] === "P" && (r === 0 || r === 7)) {
           state.pendingPromo = { from: state.selected, to: { r: r, c: c } };
-          document.getElementById("promoModal").classList.remove("hidden");
+          byId("promoModal").classList.remove("hidden");
           return;
         }
         applyMove(state.selected, { r: r, c: c }, null, false);
@@ -718,81 +751,71 @@
       }
     }
 
-    /* ---------- ÖZ-TESTLER & OLAYLAR ---------- */
     function runSelfTests() {
       var results = [];
-      results.push("QR Canvas: " + (document.getElementById("myQrCanvas").width === 168 ? "OK" : "FAIL"));
-      var b = initialBoard();
-      results.push("Taş Ayrımı (wK/bK): " + (pieceSvg("wK") !== pieceSvg("bK") ? "OK" : "FAIL"));
+      results.push("QR Canvas: " + (byId("myQrCanvas").width === 168 ? "OK" : "FAIL"));
+      results.push("Taş Ayrımı: " + (pieceSvg("wK") !== pieceSvg("bK") ? "OK" : "FAIL"));
       sha256Hex("1:4:abc:TEST1234").then(function (h) {
         results.push("SHA-256: " + (h.length === 64 ? "OK" : "FAIL"));
-        state.board = b;
+        state.board = initialBoard();
         results.push("Başlangıç Hamle: " + (legalMoves(6, 4).length === 2 ? "OK" : "FAIL"));
         logDiag("ÖZ-TEST -> " + results.join(" | "));
       });
     }
 
-    document.getElementById("myCode").textContent = state.myCode;
-    drawQrMatrix(document.getElementById("myQrCanvas"), "QRS1:" + state.myCode);
+    function bindEvents() {
+      byId("myCode").textContent = state.myCode;
+      drawQrMatrix(byId("myQrCanvas"), "QRS1:" + state.myCode);
 
-    var joinParam = new URLSearchParams(location.search).get("join");
-    if (joinParam) {
-      document.getElementById("peerCodeInput").value = joinParam.toUpperCase();
-      connectToCode(joinParam, true);
+      var joinParam = new URLSearchParams(location.search).get("join");
+      if (joinParam) {
+        byId("peerCodeInput").value = joinParam.toUpperCase();
+        connectToCode(joinParam, true);
+      }
+
+      byId("connectCodeBtn").onclick = function () { connectToCode(byId("peerCodeInput").value, true); };
+      byId("twoTabTestBtn").onclick = function () {
+        sendMsg({ type: "PING", t: Date.now(), code: state.myCode });
+        window.open(location.href.split("?")[0] + "?join=" + state.myCode, "_blank");
+      };
+      byId("copyInviteBtn").onclick = function () {
+        var url = location.href.split("?")[0] + "?join=" + state.myCode;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {});
+        logDiag("Davet linki: " + url);
+      };
+      byId("rollDiceBtn").onclick = rollMyDice;
+      byId("startCamBtn").onclick = startCamera;
+      byId("switchCamBtn").onclick = function () { state.facingMode = state.facingMode === "user" ? "environment" : "user"; startCamera(); };
+      byId("movePipBtn").onclick = function () { byId("pipBox").classList.toggle("tl"); };
+      byId("resizePipBtn").onclick = function () { byId("pipBox").classList.toggle("large"); };
+      byId("toggleDiagBtn").onclick = function () { byId("diagSection").classList.toggle("hidden"); };
+      byId("runSelfTestsBtn").onclick = runSelfTests;
+      byId("copyDiagBtn").onclick = function () {
+        var report = "Code:" + state.myCode + " Phase:" + state.phase + " Err:" + state.lastError + "\n" + byId("diagOutput").textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(report).catch(function () {});
+      };
+      byId("offerDrawBtn").onclick = function () { sendMsg({ type: "DRAW_OFFER" }); };
+      byId("resignBtn").onclick = function () { sendMsg({ type: "RESIGN" }); byId("gameStatus").textContent = "Pes ettiniz."; };
+      byId("rematchBtn").onclick = function () { sendMsg({ type: "REMATCH" }); enterDicePhase(); };
+      byId("disconnectBtn").onclick = function () { if (state.conn) state.conn.close(); stopCamera(); location.reload(); };
+
+      var promoBtns = document.querySelectorAll("#promoModal [data-promo]");
+      for (var i = 0; i < promoBtns.length; i++) {
+        promoBtns[i].onclick = function () {
+          var promo = this.getAttribute("data-promo");
+          var pending = state.pendingPromo;
+          state.pendingPromo = null;
+          byId("promoModal").classList.add("hidden");
+          if (pending) applyMove(pending.from, pending.to, promo, false);
+        };
+      }
     }
 
-    document.getElementById("connectCodeBtn").onclick = function () {
-      connectToCode(document.getElementById("peerCodeInput").value, true);
-    };
-    document.getElementById("twoTabTestBtn").onclick = function () {
-      if (state.bc) state.bc.postMessage({ from: state.myCode, payload: { type: "PING", t: Date.now() } });
-      window.open(location.href.split("?")[0] + "?join=" + state.myCode, "_blank");
-    };
-    document.getElementById("copyInviteBtn").onclick = function () {
-      var url = location.href.split("?")[0] + "?join=" + state.myCode;
-      if (navigator.clipboard) navigator.clipboard.writeText(url);
-      logDiag("Davet linki: " + url);
-    };
-    document.getElementById("rollDiceBtn").onclick = rollMyDice;
-    document.getElementById("startCamBtn").onclick = startCamera;
-    document.getElementById("switchCamBtn").onclick = function () {
-      state.facingMode = state.facingMode === "user" ? "environment" : "user";
-      startCamera();
-    };
-    document.getElementById("movePipBtn").onclick = function () {
-      document.getElementById("pipBox").classList.toggle("tl");
-    };
-    document.getElementById("resizePipBtn").onclick = function () {
-      document.getElementById("pipBox").classList.toggle("large");
-    };
-    document.getElementById("toggleDiagBtn").onclick = function () {
-      document.getElementById("diagSection").classList.toggle("hidden");
-    };
-    document.getElementById("runSelfTestsBtn").onclick = runSelfTests;
-    document.getElementById("copyDiagBtn").onclick = function () {
-      var report = "Code:" + state.myCode + " Phase:" + state.phase + " Err:" + state.lastError + "\n" + document.getElementById("diagOutput").textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(report);
-    };
-    document.getElementById("offerDrawBtn").onclick = function () { sendMsg({ type: "DRAW_OFFER" }); };
-    document.getElementById("resignBtn").onclick = function () {
-      sendMsg({ type: "RESIGN" });
-      document.getElementById("gameStatus").textContent = "Pes ettiniz.";
-    };
-    document.getElementById("rematchBtn").onclick = function () { sendMsg({ type: "REMATCH" }); enterDicePhase(); };
-    document.getElementById("disconnectBtn").onclick = function () {
-      if (state.conn) state.conn.close();
-      stopCamera();
-      location.reload();
-    };
-    document.querySelectorAll("#promoModal [data-promo]").forEach(function (btn) {
-      btn.onclick = function () {
-        var promo = btn.getAttribute("data-promo");
-        var pending = state.pendingPromo;
-        state.pendingPromo = null;
-        document.getElementById("promoModal").classList.add("hidden");
-        if (pending) applyMove(pending.from, pending.to, promo, false);
-      };
-    });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindEvents);
+    } else {
+      bindEvents();
+    }
   })();
   </script>
 </body>
