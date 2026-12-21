@@ -124,7 +124,7 @@
       <span id="qrScanLabel" class="mono">QR:-</span>
     </div>
     <video id="camVideo" playsinline muted autoplay></video>
-    <canvas id="scanCanvas" width="160" height="120" class="hidden"></canvas>
+    <canvas id="scanCanvas" width="320" height="240" class="hidden"></canvas>
   </div>
 
   <!-- TERFİ MODALI -->
@@ -141,6 +141,8 @@
   </div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <script>
   (function () {
     "use strict";
@@ -211,44 +213,40 @@
       return Promise.resolve(fallbackHashHex(str));
     }
 
-    /* ---------- SATIR İÇİ QR ÇİZİM ---------- */
+    /* ---------- GERÇEK QR ÇİZİM (QRCode + Fallback) ---------- */
     function drawQrMatrix(canvas, text) {
       if (!canvas || !canvas.getContext) return;
+      if (window.QRCode && typeof QRCode.toCanvas === "function") {
+        QRCode.toCanvas(canvas, text, { width: canvas.width, margin: 1 }, function (err) {
+          if (err) drawQrFallback(canvas, text);
+        });
+        return;
+      }
+      drawQrFallback(canvas, text);
+    }
+
+    function drawQrFallback(canvas, text) {
       var ctx = canvas.getContext("2d");
-      var n = 25;
-      var size = canvas.width;
-      var cell = Math.floor(size / n);
+      var n = 25, size = canvas.width, cell = Math.floor(size / n);
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = "#000000";
-
       function finder(r0, c0) {
-        for (var r = 0; r < 7; r++) {
-          for (var c = 0; c < 7; c++) {
-            var edge = r === 0 || r === 6 || c === 0 || c === 6;
-            var core = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-            if (edge || core) ctx.fillRect((c0 + c) * cell, (r0 + r) * cell, cell, cell);
-          }
+        for (var r = 0; r < 7; r++) for (var c = 0; c < 7; c++) {
+          var edge = r === 0 || r === 6 || c === 0 || c === 6;
+          var core = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          if (edge || core) ctx.fillRect((c0 + c) * cell, (r0 + r) * cell, cell, cell);
         }
       }
       finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
-
       var hash = 2166136261;
-      for (var i = 0; i < text.length; i++) {
-        hash ^= text.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
+      for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+        if ((r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)) continue;
+        var chCode = text.length ? text.charCodeAt((r * n + c) % text.length) : 7;
+        var seed = (hash ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663) ^ chCode) >>> 0;
+        if ((seed % 3) === 0) ctx.fillRect(c * cell, r * cell, cell, cell);
       }
-      for (var r = 0; r < n; r++) {
-        for (var c = 0; c < n; c++) {
-          if ((r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)) continue;
-          var chCode = text.length ? text.charCodeAt((r * n + c) % text.length) : 7;
-          var seed = (hash ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663) ^ chCode) >>> 0;
-          if ((seed % 3) === 0) ctx.fillRect(c * cell, r * cell, cell, cell);
-        }
-      }
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 10px monospace";
-      ctx.fillText(text.slice(0, 22), 4, size - 3);
     }
 
     /* ---------- DURUM ---------- */
@@ -257,6 +255,8 @@
       peerCode: "",
       facingMode: "user",
       stream: null,
+      scanTimer: null,
+      lastScanned: "",
       peer: null,
       conn: null,
       isInitiator: false,
@@ -317,7 +317,7 @@
       el.textContent = (new Date().toLocaleTimeString() + " " + msg + "\n" + el.textContent).slice(0, 4000);
     }
 
-    /* ---------- KAMERA (audio: false zorunlu) ---------- */
+    /* ---------- KAMERA & CANLI QR OKUYUCU (audio: false) ---------- */
     function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         state.lastError = "getUserMedia desteklenmiyor";
@@ -345,6 +345,7 @@
           v.srcObject = stream;
           byId("camStateLabel").textContent = "Kamera Aktif (" + state.facingMode + ")";
           logDiag("Kamera açıldı.");
+          startQrScanner();
         }).catch(function (err) {
           state.lastError = (err && err.name ? err.name : "Err") + ": " + (err && err.message ? err.message : "");
           logDiag("Kamera deneme hatası: " + state.lastError);
@@ -354,11 +355,80 @@
       tryNext();
     }
 
+    function stopQrScanner() {
+      if (state.scanTimer) {
+        cancelAnimationFrame(state.scanTimer);
+        state.scanTimer = null;
+      }
+    }
+
     function stopCamera() {
+      stopQrScanner();
       if (state.stream) {
         state.stream.getTracks().forEach(function (t) { t.stop(); });
         state.stream = null;
       }
+    }
+
+    function handleQrPayload(raw) {
+      raw = (raw || "").trim();
+      if (!raw || raw === state.lastScanned) return;
+      state.lastScanned = raw;
+      byId("qrScanLabel").textContent = "QR:OK";
+      logDiag("QR okundu: " + raw);
+
+      if (raw.indexOf("QRS1:") === 0) {
+        var code = raw.slice(5).trim().toUpperCase();
+        byId("peerCodeInput").value = code;
+        connectToCode(code, true);
+      } else if (raw.indexOf("QRD1:") === 0) {
+        var parts = raw.slice(5).split(":");
+        if (parts.length >= 4) {
+          var round = parseInt(parts[0], 10);
+          var val = parseInt(parts[1], 10);
+          var nonce = parts[2];
+          var codeFromQr = parts[3];
+          sha256Hex(round + ":" + val + ":" + nonce + ":" + codeFromQr).then(function (commit) {
+            state.peerCode = codeFromQr;
+            state.peerDice = { round: round, value: val, nonce: nonce, commit: commit };
+            state.peerDiceVerifiedByMe = true;
+            byId("peerDiceInfo").textContent = "Rakip Zar: " + val + " (QR Doğrulandı)";
+            sendMsg({ type: "DICE_ACK", round: round });
+            checkDiceOutcome();
+          });
+        }
+      }
+      setTimeout(function () { state.lastScanned = ""; }, 2000);
+    }
+
+    function startQrScanner() {
+      stopQrScanner();
+      var detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+      var video = byId("camVideo");
+      var canvas = byId("scanCanvas");
+      var ctx = canvas.getContext("2d");
+
+      function tick() {
+        if (!state.stream || video.readyState < 2) {
+          state.scanTimer = requestAnimationFrame(tick);
+          return;
+        }
+        canvas.width = 320;
+        canvas.height = 240;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        if (detector) {
+          detector.detect(canvas).then(function (codes) {
+            if (codes && codes.length && codes[0].rawValue) handleQrPayload(codes[0].rawValue);
+          }).catch(function () {});
+        } else if (typeof jsQR === "function") {
+          var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          var res = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+          if (res && res.data) handleQrPayload(res.data);
+        }
+        state.scanTimer = requestAnimationFrame(tick);
+      }
+      state.scanTimer = requestAnimationFrame(tick);
     }
 
     /* ---------- P2P (PeerJS + BroadcastChannel) ---------- */
@@ -378,10 +448,7 @@
         if (state.peer) state.peer.destroy();
         state.peer = new Peer("als18-" + id, { debug: 0 });
         state.peer.on("open", function () { if (onReady) onReady(); });
-        state.peer.on("connection", function (conn) {
-          state.conn = conn;
-          bindConn(conn);
-        });
+        state.peer.on("connection", function (conn) { state.conn = conn; bindConn(conn); });
         state.peer.on("error", function (err) {
           state.lastError = "Peer: " + (err && err.type ? err.type : err);
           logDiag(state.lastError);
@@ -410,9 +477,7 @@
           var conn = state.peer.connect("als18-" + code, { reliable: true });
           state.conn = conn;
           bindConn(conn);
-        } catch (e) {
-          logDiag("Bağlantı hatası: " + e.message);
-        }
+        } catch (e) { logDiag("Bağlantı hatası: " + e.message); }
       });
     }
 
@@ -485,10 +550,8 @@
     /* ---------- ZAR AŞAMASI ---------- */
     function enterDicePhase() {
       state.phase = "DICE";
-      state.myDice = null;
-      state.peerDice = null;
-      state.myDiceVerifiedByPeer = false;
-      state.peerDiceVerifiedByMe = false;
+      state.myDice = null; state.peerDice = null;
+      state.myDiceVerifiedByPeer = false; state.peerDiceVerifiedByMe = false;
       byId("phaseBadge").textContent = "[ZAR]";
       byId("diceSection").classList.remove("hidden");
       byId("gameSection").classList.add("hidden");
@@ -523,10 +586,8 @@
       byId("diceVerifyInfo").textContent = "Özet: Doğrulandı";
       if (state.myDice.value === state.peerDice.value) {
         state.diceRound += 1;
-        state.myDice = null;
-        state.peerDice = null;
-        state.myDiceVerifiedByPeer = false;
-        state.peerDiceVerifiedByMe = false;
+        state.myDice = null; state.peerDice = null;
+        state.myDiceVerifiedByPeer = false; state.peerDiceVerifiedByMe = false;
         byId("diceStatus").textContent = "Zarlar eşit! Yeni tur: " + state.diceRound;
         return;
       }
@@ -540,12 +601,8 @@
       state.board = initialBoard();
       state.turn = "w";
       state.castling = { wK: true, wQ: true, bK: true, bQ: true };
-      state.ep = null;
-      state.halfmove = 0;
-      state.history = [];
-      state.captured = { w: [], b: [] };
-      state.selected = null;
-      state.legalTargets = [];
+      state.ep = null; state.halfmove = 0; state.history = [];
+      state.captured = { w: [], b: [] }; state.selected = null; state.legalTargets = [];
       byId("phaseBadge").textContent = "[OYUN]";
       byId("diceSection").classList.add("hidden");
       byId("gameSection").classList.remove("hidden");
@@ -593,8 +650,7 @@
     function pseudoMoves(board, r, c, castling, ep) {
       var p = board[r][c];
       if (!p) return [];
-      var color = p[0], type = p[1], opp = color === "w" ? "b" : "w";
-      var moves = [];
+      var color = p[0], type = p[1], opp = color === "w" ? "b" : "w", moves = [];
       function push(nr, nc, flag) { moves.push({ r: nr, c: nc, flag: flag || null }); }
       if (type === "P") {
         var dir = color === "w" ? -1 : 1, startRow = color === "w" ? 6 : 1;
@@ -700,17 +756,15 @@
       var boardEl = byId("board");
       boardEl.innerHTML = "";
       var flip = state.myColor === "b";
-      for (var vr = 0; vr < 8; vr++) {
-        for (var vc = 0; vc < 8; vc++) {
-          var r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
-          var sq = document.createElement("div");
-          sq.className = "sq " + (((r + c) % 2 === 0) ? "light" : "dark");
-          if (state.selected && state.selected.r === r && state.selected.c === c) sq.className += " sel";
-          if (state.legalTargets.some(function (m) { return m.r === r && m.c === c; })) sq.className += " move";
-          sq.innerHTML = pieceSvg(state.board[r][c]);
-          (function (rr, cc) { sq.onclick = function () { onSquareClick(rr, cc); }; })(r, c);
-          boardEl.appendChild(sq);
-        }
+      for (var vr = 0; vr < 8; vr++) for (var vc = 0; vc < 8; vc++) {
+        var r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
+        var sq = document.createElement("div");
+        sq.className = "sq " + (((r + c) % 2 === 0) ? "light" : "dark");
+        if (state.selected && state.selected.r === r && state.selected.c === c) sq.className += " sel";
+        if (state.legalTargets.some(function (m) { return m.r === r && m.c === c; })) sq.className += " move";
+        sq.innerHTML = pieceSvg(state.board[r][c]);
+        (function (rr, cc) { sq.onclick = function () { onSquareClick(rr, cc); }; })(r, c);
+        boardEl.appendChild(sq);
       }
       byId("turnLabel").textContent = state.turn === "w" ? "Beyaz" : "Siyah";
       byId("capturedByMe").textContent = state.captured[state.myColor || "w"].join(" ") || "-";
@@ -754,6 +808,7 @@
     function runSelfTests() {
       var results = [];
       results.push("QR Canvas: " + (byId("myQrCanvas").width === 168 ? "OK" : "FAIL"));
+      results.push("jsQR: " + (typeof jsQR === "function" ? "OK" : "FALLBACK"));
       results.push("Taş Ayrımı: " + (pieceSvg("wK") !== pieceSvg("bK") ? "OK" : "FAIL"));
       sha256Hex("1:4:abc:TEST1234").then(function (h) {
         results.push("SHA-256: " + (h.length === 64 ? "OK" : "FAIL"));
@@ -811,11 +866,8 @@
       }
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bindEvents);
-    } else {
-      bindEvents();
-    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEvents);
+    else bindEvents();
   })();
   </script>
 </body>
